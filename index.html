@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>投资分析看板 | Investment Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+</head>
+<body>
+  <!-- Sidebar Navigation -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">📊</div>
+      <h1 class="logo-text">InvestView</h1>
+    </div>
+    <ul class="nav-menu">
+      <li class="nav-item active" data-page="dashboard">
+        <span class="nav-icon">📈</span>
+        <span class="nav-text">总览</span>
+      </li>
+      <li class="nav-item" data-page="holdings">
+        <span class="nav-icon">💼</span>
+        <span class="nav-text">持仓</span>
+      </li>
+      <li class="nav-item" data-page="analysis">
+        <span class="nav-icon">🔬</span>
+        <span class="nav-text">分析</span>
+      </li>
+      <li class="nav-item" data-page="watchlist">
+        <span class="nav-icon">👁️</span>
+        <span class="nav-text">自选股</span>
+      </li>
+      <li class="nav-item" data-page="transactions">
+        <span class="nav-icon">📋</span>
+        <span class="nav-text">交易记录</span>
+      </li>
+      <li class="nav-item" data-page="kanban">
+        <span class="nav-icon">📌</span>
+        <span class="nav-text">工作流看板</span>
+      </li>
+      <li class="nav-item" data-page="settings">
+        <span class="nav-icon">⚙️</span>
+        <span class="nav-text">设置</span>
+      </li>
+    </ul>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar">👤</div>
+        <div class="user-name">我的账户</div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <button class="menu-toggle" id="menuToggle">☰</button>
+      <h2 class="page-title" id="pageTitle">投资总览</h2>
+      <div class="topbar-right">
+        <span class="market-status online">● 交易中</span>
+        <span class="last-update" id="lastUpdate"></span>
+      </div>
+    </header>
+
+    <!-- Page: Dashboard -->
+    <div class="page active" id="page-dashboard">
+      <!-- Summary Cards -->
+      <div class="summary-cards">
+        <div class="card summary-card">
+          <div class="card-icon green">💰</div>
+          <div class="card-info">
+            <span class="card-label">总资产</span>
+            <span class="card-value" id="totalValue">¥1,258,430</span>
+            <span class="card-change positive">+3.2%</span>
+          </div>
+        </div>
+        <div class="card summary-card">
+          <div class="card-icon blue">📈</div>
+          <div class="card-info">
+            <span class="card-label">今日盈亏</span>
+            <span class="card-value positive" id="todayPnl">+¥12,340</span>
+            <span class="card-change positive">+0.99%</span>
+          </div>
+        </div>
+        <div class="card summary-card">
+          <div class="card-icon purple">🏆</div>
+          <div class="card-info">
+            <span class="card-label">总收益</span>
+            <span class="card-value positive" id="totalPnl">+¥258,430</span>
+            <span class="card-change positive">+25.8%</span>
+          </div>
+        </div>
+        <div class="card summary-card">
+          <div class="card-icon orange">⚖️</div>
+          <div class="card-info">
+            <span class="card-label">持仓数量</span>
+            <span class="card-value" id="holdingCount">12</span>
+            <span class="card-change">A股 8 / 港股 3 / 基金 1</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="charts-row">
+        <div class="card chart-card large">
+          <div class="card-header">
+            <h3>收益曲线</h3>
+            <div class="chart-period">
+              <button class="period-btn active" data-period="1M">1月</button>
+              <button class="period-btn" data-period="3M">3月</button>
+              <button class="period-btn" data-period="6M">6月</button>
+              <button class="period-btn" data-period="1Y">1年</button>
+              <button class="period-btn" data-period="ALL">全部</button>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="performanceChart"></canvas>
+          </div>
+        </div>
+        <div class="card chart-card">
+          <div class="card-header">
+            <h3>资产配置</h3>
+          </div>
+          <div class="chart-container">
+            <canvas id="allocationChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Row -->
+      <div class="charts-row">
+        <div class="card chart-card">
+          <div class="card-header">
+            <h3>行业分布</h3>
+          </div>
+          <div class="chart-container">
+            <canvas id="sectorChart"></canvas>
+          </div>
+        </div>
+        <div class="card chart-card">
+          <div class="card-header">
+            <h3>持仓占比 TOP 5</h3>
+          </div>
+          <div class="chart-container">
+            <canvas id="topHoldingsChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Page: Holdings -->
+    <div class="page" id="page-holdings">
+      <div class="card">
+        <div class="card-header">
+          <h3>持仓明细</h3>
+          <div class="header-actions">
+            <input type="text" class="search-input" placeholder="搜索代码/名称..." id="holdingSearch">
+            <select class="filter-select" id="marketFilter">
+              <option value="all">全部市场</option>
+              <option value="A">A股</option>
+              <option value="HK">港股</option>
+              <option value="fund">基金</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table" id="holdingsTable">
+            <thead>
+              <tr>
+                <th data-sort="name">名称 ↕</th>
+                <th data-sort="code">代码 ↕</th>
+                <th data-sort="market">市场</th>
+                <th data-sort="quantity">持仓数量 ↕</th>
+                <th data-sort="cost">成本价 ↕</th>
+                <th data-sort="current">现价 ↕</th>
+                <th data-sort="marketValue">市值 ↕</th>
+                <th data-sort="pnl">盈亏 ↕</th>
+                <th data-sort="pnlPercent">收益率 ↕</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="holdingsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Page: Analysis -->
+    <div class="page" id="page-analysis">
+      <div class="charts-row">
+        <div class="card chart-card large">
+          <div class="card-header">
+            <h3>月度收益分析</h3>
+          </div>
+          <div class="chart-container">
+            <canvas id="monthlyReturnChart"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="charts-row">
+        <div class="card chart-card">
+          <div class="card-header">
+            <h3>风险指标</h3>
+          </div>
+          <div class="risk-metrics">
+            <div class="metric-item">
+              <span class="metric-label">最大回撤</span>
+              <span class="metric-value negative">-18.5%</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">夏普比率</span>
+              <span class="metric-value">1.42</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">波动率 (年化)</span>
+              <span class="metric-value">15.8%</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">胜率</span>
+              <span class="metric-value positive">62.3%</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">盈亏比</span>
+              <span class="metric-value">2.1</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">β 系数</span>
+              <span class="metric-value">0.85</span>
+            </div>
+          </div>
+        </div>
+        <div class="card chart-card">
+          <div class="card-header">
+            <h3>收益 vs 基准</h3>
+          </div>
+          <div class="chart-container">
+            <canvas id="benchmarkChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Page: Watchlist -->
+    <div class="page" id="page-watchlist">
+      <div class="card">
+        <div class="card-header">
+          <h3>自选股</h3>
+          <button class="btn btn-primary" id="addWatchBtn">+ 添加</button>
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table" id="watchlistTable">
+            <thead>
+              <tr>
+                <th>名称</th>
+                <th>代码</th>
+                <th>现价</th>
+                <th>涨跌幅</th>
+                <th>成交量</th>
+                <th>市值</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="watchlistBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Page: Transactions -->
+    <div class="page" id="page-transactions">
+      <div class="card">
+        <div class="card-header">
+          <h3>交易记录</h3>
+          <div class="header-actions">
+            <input type="date" class="date-input" id="dateFrom">
+            <span>至</span>
+            <input type="date" class="date-input" id="dateTo">
+            <button class="btn btn-primary" id="addTransactionBtn">+ 记一笔</button>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table" id="transactionTable">
+            <thead>
+              <tr>
+                <th>日期</th>
+                <th>名称</th>
+                <th>代码</th>
+                <th>方向</th>
+                <th>价格</th>
+                <th>数量</th>
+                <th>金额</th>
+                <th>手续费</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="transactionBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Page: Kanban Board -->
+    <div class="page" id="page-kanban">
+      <div class="kanban-header">
+        <div class="header-actions">
+          <button class="btn btn-primary" id="addTaskBtn">+ 新建任务</button>
+          <select class="filter-select" id="kanbanFilter">
+            <option value="all">全部标签</option>
+            <option value="research">研究</option>
+            <option value="buy">买入</option>
+            <option value="sell">卖出</option>
+            <option value="hold">持有</option>
+            <option value="review">复盘</option>
+          </select>
+        </div>
+      </div>
+      <div class="kanban-board" id="kanbanBoard">
+        <div class="kanban-column" data-status="backlog">
+          <div class="column-header">
+            <span class="column-dot dot-gray"></span>
+            <h4>待办池</h4>
+            <span class="column-count" id="count-backlog">0</span>
+          </div>
+          <div class="column-cards" id="cards-backlog"></div>
+          <button class="add-card-btn" data-status="backlog">+ 添加任务</button>
+        </div>
+        <div class="kanban-column" data-status="researching">
+          <div class="column-header">
+            <span class="column-dot dot-blue"></span>
+            <h4>研究中</h4>
+            <span class="column-count" id="count-researching">0</span>
+          </div>
+          <div class="column-cards" id="cards-researching"></div>
+          <button class="add-card-btn" data-status="researching">+ 添加任务</button>
+        </div>
+        <div class="kanban-column" data-status="ready">
+          <div class="column-header">
+            <span class="column-dot dot-yellow"></span>
+            <h4>待执行</h4>
+            <span class="column-count" id="count-ready">0</span>
+          </div>
+          <div class="column-cards" id="cards-ready"></div>
+          <button class="add-card-btn" data-status="ready">+ 添加任务</button>
+        </div>
+        <div class="kanban-column" data-status="executing">
+          <div class="column-header">
+            <span class="column-dot dot-orange"></span>
+            <h4>执行中</h4>
+            <span class="column-count" id="count-executing">0</span>
+          </div>
+          <div class="column-cards" id="cards-executing"></div>
+          <button class="add-card-btn" data-status="executing">+ 添加任务</button>
+        </div>
+        <div class="kanban-column" data-status="done">
+          <div class="column-header">
+            <span class="column-dot dot-green"></span>
+            <h4>已完成</h4>
+            <span class="column-count" id="count-done">0</span>
+          </div>
+          <div class="column-cards" id="cards-done"></div>
+          <button class="add-card-btn" data-status="done">+ 添加任务</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Page: Settings -->
+    <div class="page" id="page-settings">
+      <div class="card">
+        <div class="card-header">
+          <h3>设置</h3>
+        </div>
+        <div class="settings-section">
+          <h4>数据源</h4>
+          <div class="form-group">
+            <label>行情数据 API</label>
+            <select id="apiSource">
+              <option value="tencent">腾讯行情</option>
+              <option value="sina">新浪财经</option>
+              <option value="east">东方财富</option>
+              <option value="manual">手动录入</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>刷新频率</label>
+            <select id="refreshRate">
+              <option value="5">每 5 秒</option>
+              <option value="15" selected>每 15 秒</option>
+              <option value="30">每 30 秒</option>
+              <option value="60">每 60 秒</option>
+            </select>
+          </div>
+        </div>
+        <div class="settings-section">
+          <h4>显示</h4>
+          <div class="form-group">
+            <label>主题</label>
+            <select id="themeSelect">
+              <option value="dark" selected>深色模式</option>
+              <option value="light">浅色模式</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>货币单位</label>
+            <select id="currencySelect">
+              <option value="CNY" selected>人民币 (¥)</option>
+              <option value="USD">美元 ($)</option>
+              <option value="HKD">港币 (HK$)</option>
+            </select>
+          </div>
+        </div>
+        <div class="settings-section">
+          <h4>数据管理</h4>
+          <div class="settings-actions">
+            <button class="btn btn-secondary" id="exportBtn">📤 导出数据</button>
+            <button class="btn btn-secondary" id="importBtn">📥 导入数据</button>
+            <button class="btn btn-danger" id="resetBtn">🗑️ 重置数据</button>
+          </div>
+        </div>
+        <div class="settings-section">
+          <h4>部署</h4>
+          <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">本项目是纯静态 HTML 应用，可直接部署到任何静态托管服务。</p>
+          <div class="settings-actions">
+            <button class="btn btn-secondary" id="deployGuideBtn">🚀 部署指南</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal" id="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">添加持仓</h3>
+        <button class="modal-close" id="modalClose">×</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="modalCancel">取消</button>
+        <button class="btn btn-primary" id="modalConfirm">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
